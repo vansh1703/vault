@@ -1,0 +1,3056 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>VAULT — Money Tracker</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #0a0a0f;
+        --surface: #111118;
+        --surface2: #18181f;
+        --surface3: #1e1e28;
+        --border: rgba(255, 255, 255, 0.06);
+        --border2: rgba(255, 255, 255, 0.12);
+        --text: #e8e8f0;
+        --muted: #6b6b7e;
+        --accent: #7c6af7;
+        --accent2: #a599ff;
+        --accent-glow: rgba(124, 106, 247, 0.15);
+        --danger: #f76a6a;
+        --danger-glow: rgba(247, 106, 106, 0.15);
+        --success: #6af7a8;
+        --success-glow: rgba(106, 247, 168, 0.12);
+        --warn: #f7c56a;
+        --warn-glow: rgba(247, 197, 106, 0.12);
+        --secret: #ff6ab0;
+        --secret-glow: rgba(255, 106, 176, 0.12);
+        --stock: #6ac8f7;
+        --stock-glow: rgba(106, 200, 247, 0.12);
+        --font-display: "Syne", sans-serif;
+        --font-mono: "Space Mono", monospace;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font-display);
+        min-height: 100vh;
+        max-width: 430px;
+        margin: 0 auto;
+        position: relative;
+        overflow-x: hidden;
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+        pointer-events: none;
+        z-index: 0;
+        opacity: 0.4;
+      }
+
+      .screen {
+        display: none;
+        flex-direction: column;
+        min-height: 100vh;
+        position: relative;
+        z-index: 1;
+      }
+      .screen.active {
+        display: flex;
+      }
+
+      /* ── LOCK SCREEN ── */
+      #lockScreen {
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(
+          ellipse at 50% 30%,
+          rgba(124, 106, 247, 0.08) 0%,
+          transparent 70%
+        );
+      }
+      .lock-content {
+        text-align: center;
+        padding: 40px 30px;
+        width: 100%;
+      }
+      .vault-logo {
+        width: 80px;
+        height: 80px;
+        margin: 0 auto 24px;
+        background: linear-gradient(135deg, var(--accent), #4a3fd4);
+        border-radius: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 36px;
+        box-shadow:
+          0 0 40px rgba(124, 106, 247, 0.3),
+          0 8px 32px rgba(0, 0, 0, 0.4);
+        animation: pulse-logo 3s ease-in-out infinite;
+      }
+      @keyframes pulse-logo {
+        0%,
+        100% {
+          box-shadow:
+            0 0 40px rgba(124, 106, 247, 0.3),
+            0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+        50% {
+          box-shadow:
+            0 0 60px rgba(124, 106, 247, 0.5),
+            0 8px 40px rgba(0, 0, 0, 0.5);
+        }
+      }
+      .lock-title {
+        font-size: 32px;
+        font-weight: 800;
+        letter-spacing: -0.5px;
+        margin-bottom: 6px;
+      }
+      .lock-sub {
+        color: var(--muted);
+        font-size: 13px;
+        font-family: var(--font-mono);
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin-bottom: 48px;
+      }
+      .pin-dots {
+        display: flex;
+        gap: 16px;
+        justify-content: center;
+        margin-bottom: 40px;
+      }
+      .pin-dot {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        border: 2px solid var(--border2);
+        background: transparent;
+        transition: all 0.2s ease;
+      }
+      .pin-dot.filled {
+        background: var(--accent);
+        border-color: var(--accent);
+        box-shadow: 0 0 12px var(--accent);
+      }
+      .pin-dot.error {
+        background: var(--danger);
+        border-color: var(--danger);
+        box-shadow: 0 0 12px var(--danger);
+        animation: shake 0.3s ease;
+      }
+      @keyframes shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        25% {
+          transform: translateX(-6px);
+        }
+        75% {
+          transform: translateX(6px);
+        }
+      }
+      .numpad {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        max-width: 280px;
+        margin: 0 auto;
+      }
+      .num-btn {
+        aspect-ratio: 1;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        color: var(--text);
+        font-size: 22px;
+        font-family: var(--font-display);
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .num-btn:active {
+        transform: scale(0.93);
+        background: var(--surface3);
+      }
+      .num-btn.del {
+        font-size: 18px;
+      }
+      .num-btn.empty {
+        visibility: hidden;
+      }
+      .pin-hint {
+        color: var(--muted);
+        font-size: 12px;
+        margin-top: 24px;
+        font-family: var(--font-mono);
+      }
+
+      /* ── MAIN APP ── */
+      #mainApp {
+        padding-bottom: 90px;
+      }
+      .app-header {
+        padding: 52px 24px 20px;
+        background: linear-gradient(
+          180deg,
+          rgba(124, 106, 247, 0.05) 0%,
+          transparent 100%
+        );
+      }
+      .header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 24px;
+      }
+      .header-greeting {
+        font-size: 13px;
+        color: var(--muted);
+        font-family: var(--font-mono);
+        text-transform: uppercase;
+        letter-spacing: 2px;
+      }
+      .header-title {
+        font-size: 24px;
+        font-weight: 800;
+      }
+      .lock-btn {
+        width: 40px;
+        height: 40px;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        transition: all 0.2s;
+      }
+      .lock-btn:active {
+        transform: scale(0.92);
+      }
+
+      /* ── BALANCE CARD ── */
+      .balance-card {
+        background: linear-gradient(
+          135deg,
+          rgba(124, 106, 247, 0.15) 0%,
+          rgba(74, 63, 212, 0.08) 100%
+        );
+        border: 1px solid rgba(124, 106, 247, 0.2);
+        border-radius: 24px;
+        padding: 28px;
+        margin: 0 24px 24px;
+        position: relative;
+        overflow: hidden;
+      }
+      .balance-card::before {
+        content: "";
+        position: absolute;
+        top: -30px;
+        right: -30px;
+        width: 120px;
+        height: 120px;
+        background: radial-gradient(
+          circle,
+          rgba(124, 106, 247, 0.15) 0%,
+          transparent 70%
+        );
+        border-radius: 50%;
+      }
+      .balance-label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        color: var(--accent2);
+        font-family: var(--font-mono);
+        margin-bottom: 8px;
+      }
+      .balance-amount {
+        font-size: 42px;
+        font-weight: 800;
+        letter-spacing: -2px;
+        line-height: 1;
+        margin-bottom: 4px;
+      }
+      .balance-month {
+        font-size: 12px;
+        color: var(--muted);
+        font-family: var(--font-mono);
+        margin-bottom: 20px;
+      }
+      .balance-bars {
+        display: flex;
+        gap: 8px;
+      }
+      .bar-item {
+        flex: 1;
+      }
+      .bar-label {
+        font-size: 10px;
+        color: var(--muted);
+        font-family: var(--font-mono);
+        margin-bottom: 6px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+      .bar-track {
+        height: 4px;
+        background: rgba(255, 255, 255, 0.06);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+      .bar-fill {
+        height: 100%;
+        border-radius: 2px;
+        transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .bar-fill.spent {
+        background: var(--danger);
+      }
+      .bar-fill.saved {
+        background: var(--success);
+      }
+      .bar-val {
+        font-size: 11px;
+        margin-top: 4px;
+        font-family: var(--font-mono);
+        font-weight: 700;
+      }
+
+      /* ── QUICK STATS ── */
+      .quick-stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        padding: 0 24px 24px;
+      }
+      .stat-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 18px;
+        transition: transform 0.2s;
+      }
+      .stat-card:active {
+        transform: scale(0.97);
+      }
+      .stat-icon {
+        font-size: 22px;
+        margin-bottom: 10px;
+      }
+      .stat-val {
+        font-size: 20px;
+        font-weight: 800;
+        margin-bottom: 2px;
+      }
+      .stat-label {
+        font-size: 11px;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-family: var(--font-mono);
+      }
+
+      /* ── SECTION ── */
+      .section {
+        padding: 0 24px 20px;
+      }
+      .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+      }
+      .section-title {
+        font-size: 16px;
+        font-weight: 700;
+      }
+      .section-action {
+        font-size: 12px;
+        color: var(--accent);
+        font-family: var(--font-mono);
+        cursor: pointer;
+      }
+
+      /* ── CATEGORY PILLS ── */
+      .cat-scroll {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 0 24px 20px;
+        scrollbar-width: none;
+      }
+      .cat-scroll::-webkit-scrollbar {
+        display: none;
+      }
+      .cat-pill {
+        flex-shrink: 0;
+        padding: 8px 16px;
+        border-radius: 50px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--muted);
+        transition: all 0.2s;
+        white-space: nowrap;
+      }
+      .cat-pill.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: white;
+        box-shadow: 0 0 16px rgba(124, 106, 247, 0.3);
+      }
+
+      /* ── EXPENSE LIST ── */
+      .expense-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .expense-item {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 16px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        transition: all 0.2s;
+        position: relative;
+        overflow: hidden;
+      }
+      .expense-item.secret {
+        border-color: rgba(255, 106, 176, 0.2);
+      }
+      .expense-item.secret::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        background: var(--secret);
+      }
+      .expense-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        flex-shrink: 0;
+      }
+      .expense-info {
+        flex: 1;
+        min-width: 0;
+      }
+      .expense-name {
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 3px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .expense-meta {
+        font-size: 11px;
+        color: var(--muted);
+        font-family: var(--font-mono);
+      }
+      .expense-right {
+        text-align: right;
+        flex-shrink: 0;
+      }
+      .expense-amount {
+        font-size: 15px;
+        font-weight: 700;
+        font-family: var(--font-mono);
+        color: var(--danger);
+      }
+      .expense-amount.income {
+        color: var(--success);
+      }
+      .secret-badge {
+        font-size: 10px;
+        background: var(--secret-glow);
+        color: var(--secret);
+        padding: 2px 8px;
+        border-radius: 50px;
+        margin-top: 4px;
+        display: inline-block;
+        border: 1px solid rgba(255, 106, 176, 0.15);
+        font-family: var(--font-mono);
+      }
+      .expense-actions {
+        display: flex;
+        gap: 6px;
+        margin-top: 6px;
+        justify-content: flex-end;
+      }
+      .action-btn {
+        font-size: 11px;
+        padding: 3px 10px;
+        border-radius: 50px;
+        cursor: pointer;
+        border: 1px solid var(--border2);
+        background: var(--surface2);
+        color: var(--muted);
+        font-family: var(--font-mono);
+        transition: all 0.2s;
+      }
+      .action-btn.edit {
+        color: var(--accent);
+        border-color: rgba(124, 106, 247, 0.3);
+      }
+      .action-btn.del {
+        color: var(--danger);
+        border-color: rgba(247, 106, 106, 0.3);
+      }
+      .action-btn:active {
+        transform: scale(0.93);
+      }
+
+      /* ── BUDGET BARS ── */
+      .budget-list {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .budget-header {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+      .budget-name {
+        font-size: 13px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .budget-amounts {
+        font-size: 11px;
+        color: var(--muted);
+        font-family: var(--font-mono);
+      }
+      .budget-track {
+        height: 6px;
+        background: rgba(255, 255, 255, 0.06);
+        border-radius: 3px;
+        overflow: hidden;
+      }
+      .budget-fill {
+        height: 100%;
+        border-radius: 3px;
+        transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      /* ── BOTTOM NAV ── */
+      .bottom-nav {
+        position: fixed;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 100%;
+        max-width: 430px;
+        background: rgba(10, 10, 15, 0.95);
+        backdrop-filter: blur(20px);
+        border-top: 1px solid var(--border);
+        display: flex;
+        padding: 12px 0 28px;
+        z-index: 100;
+      }
+      .nav-item {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        cursor: pointer;
+        padding: 6px;
+        transition: all 0.2s;
+      }
+      .nav-icon {
+        font-size: 20px;
+        transition: transform 0.2s;
+      }
+      .nav-label {
+        font-size: 9px;
+        color: var(--muted);
+        font-family: var(--font-mono);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        transition: color 0.2s;
+      }
+      .nav-item.active .nav-label {
+        color: var(--accent);
+      }
+      .nav-item.active .nav-icon {
+        transform: translateY(-2px);
+      }
+      .nav-add {
+        width: 52px;
+        height: 52px;
+        background: linear-gradient(135deg, var(--accent), #4a3fd4);
+        border-radius: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 26px;
+        cursor: pointer;
+        margin-top: -16px;
+        box-shadow:
+          0 0 24px rgba(124, 106, 247, 0.4),
+          0 8px 20px rgba(0, 0, 0, 0.4);
+        transition: all 0.2s;
+        flex-shrink: 0;
+      }
+      .nav-add:active {
+        transform: scale(0.9);
+      }
+
+      /* ── MODAL ── */
+      .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(6px);
+        z-index: 200;
+        display: none;
+        align-items: flex-end;
+        justify-content: center;
+      }
+      .modal-overlay.open {
+        display: flex;
+      }
+      .modal {
+        background: var(--surface);
+        border: 1px solid var(--border2);
+        border-radius: 28px 28px 0 0;
+        padding: 28px 24px 40px;
+        width: 100%;
+        max-width: 430px;
+        max-height: 92vh;
+        overflow-y: auto;
+        animation: slide-up 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      @keyframes slide-up {
+        from {
+          transform: translateY(100%);
+          opacity: 0;
+        }
+        to {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+      .modal-handle {
+        width: 40px;
+        height: 4px;
+        background: var(--border2);
+        border-radius: 2px;
+        margin: 0 auto 24px;
+      }
+      .modal-title {
+        font-size: 20px;
+        font-weight: 800;
+        margin-bottom: 24px;
+      }
+      .form-group {
+        margin-bottom: 16px;
+      }
+      .form-label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        color: var(--muted);
+        font-family: var(--font-mono);
+        margin-bottom: 8px;
+        display: block;
+      }
+      .form-input,
+      .form-select {
+        width: 100%;
+        background: var(--surface2);
+        border: 1px solid var(--border2);
+        border-radius: 14px;
+        padding: 14px 16px;
+        color: var(--text);
+        font-size: 15px;
+        font-family: var(--font-display);
+        outline: none;
+        transition: border-color 0.2s;
+      }
+      .form-input:focus,
+      .form-select:focus {
+        border-color: var(--accent);
+      }
+      .form-select option {
+        background: var(--surface2);
+      }
+      .amount-input-wrap {
+        position: relative;
+      }
+      .amount-prefix {
+        position: absolute;
+        left: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--muted);
+        font-size: 18px;
+        font-weight: 700;
+      }
+      .amount-input-wrap .form-input {
+        padding-left: 32px;
+        font-size: 22px;
+        font-weight: 700;
+        font-family: var(--font-mono);
+      }
+      .type-toggle {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      .type-btn {
+        flex: 1;
+        padding: 12px;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        background: var(--surface2);
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        font-family: var(--font-display);
+        transition: all 0.2s;
+      }
+      .type-btn.active.expense {
+        background: var(--danger-glow);
+        border-color: var(--danger);
+        color: var(--danger);
+      }
+      .type-btn.active.income {
+        background: var(--success-glow);
+        border-color: var(--success);
+        color: var(--success);
+      }
+      .secret-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 14px 16px;
+        cursor: pointer;
+        margin-bottom: 20px;
+      }
+      .secret-toggle-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .secret-toggle-icon {
+        font-size: 18px;
+      }
+      .secret-toggle-text {
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .secret-toggle-sub {
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .toggle-switch {
+        width: 44px;
+        height: 26px;
+        background: var(--surface3);
+        border-radius: 50px;
+        position: relative;
+        transition: background 0.2s;
+      }
+      .toggle-switch.on {
+        background: var(--secret);
+      }
+      .toggle-switch::after {
+        content: "";
+        position: absolute;
+        width: 20px;
+        height: 20px;
+        background: white;
+        border-radius: 50%;
+        top: 3px;
+        left: 3px;
+        transition: left 0.2s;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      }
+      .toggle-switch.on::after {
+        left: 21px;
+      }
+      .submit-btn {
+        width: 100%;
+        padding: 16px;
+        background: linear-gradient(135deg, var(--accent), #4a3fd4);
+        border: none;
+        border-radius: 16px;
+        color: white;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+        font-family: var(--font-display);
+        box-shadow: 0 0 20px rgba(124, 106, 247, 0.3);
+        transition: all 0.2s;
+      }
+      .submit-btn:active {
+        transform: scale(0.97);
+      }
+      .input-note {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 6px;
+        font-family: var(--font-mono);
+      }
+
+      /* ── SALARY CARD ── */
+      .salary-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 20px;
+        margin: 0 24px 20px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      .salary-card:active {
+        transform: scale(0.98);
+      }
+      .salary-icon {
+        font-size: 28px;
+      }
+      .salary-info {
+        flex: 1;
+      }
+      .salary-label {
+        font-size: 11px;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-family: var(--font-mono);
+      }
+      .salary-val {
+        font-size: 20px;
+        font-weight: 800;
+        font-family: var(--font-mono);
+        color: var(--success);
+      }
+
+      /* ── MONTH SELECTOR ── */
+      .month-selector {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        padding: 0 24px 20px;
+      }
+      .month-arrow {
+        width: 36px;
+        height: 36px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 18px;
+        transition: all 0.2s;
+      }
+      .month-arrow:active {
+        transform: scale(0.9);
+      }
+      .month-display {
+        font-size: 16px;
+        font-weight: 700;
+        font-family: var(--font-mono);
+      }
+
+      /* ── TOAST ── */
+      .toast {
+        position: fixed;
+        bottom: 100px;
+        left: 50%;
+        transform: translateX(-50%) translateY(20px);
+        background: var(--surface3);
+        border: 1px solid var(--border2);
+        border-radius: 50px;
+        padding: 12px 24px;
+        font-size: 13px;
+        font-weight: 600;
+        opacity: 0;
+        transition: all 0.3s;
+        z-index: 400;
+        white-space: nowrap;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+
+      /* ── EMPTY STATE ── */
+      .empty-state {
+        text-align: center;
+        padding: 60px 40px;
+        color: var(--muted);
+      }
+      .empty-icon {
+        font-size: 48px;
+        margin-bottom: 16px;
+      }
+      .empty-text {
+        font-size: 14px;
+        line-height: 1.6;
+      }
+
+      /* ── PIN SETUP ── */
+      .setup-card {
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 20px;
+        margin: 0 24px 20px;
+      }
+      .setup-title {
+        font-size: 15px;
+        font-weight: 700;
+        margin-bottom: 6px;
+      }
+      .setup-sub {
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 16px;
+      }
+      .setup-pin-row {
+        display: flex;
+        gap: 10px;
+      }
+      .setup-pin-input {
+        flex: 1;
+        background: var(--surface);
+        border: 1px solid var(--border2);
+        border-radius: 12px;
+        padding: 12px;
+        color: var(--text);
+        font-size: 22px;
+        font-family: var(--font-mono);
+        outline: none;
+        text-align: center;
+        letter-spacing: 8px;
+      }
+      .setup-pin-input:focus {
+        border-color: var(--accent);
+      }
+      .setup-pin-btn {
+        padding: 12px 20px;
+        background: var(--accent);
+        border: none;
+        border-radius: 12px;
+        color: white;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        font-family: var(--font-display);
+        transition: all 0.2s;
+      }
+      .setup-pin-btn:active {
+        transform: scale(0.95);
+      }
+
+      /* ── CHARTS ── */
+      #chartsScreen {
+        padding-bottom: 90px;
+      }
+      .charts-header {
+        padding: 52px 24px 24px;
+      }
+      .donut-wrap {
+        display: flex;
+        justify-content: center;
+        padding: 20px 0;
+      }
+      .donut-container {
+        position: relative;
+        width: 200px;
+        height: 200px;
+      }
+      .donut-center {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+      }
+      .donut-total {
+        font-size: 24px;
+        font-weight: 800;
+        font-family: var(--font-mono);
+      }
+      .donut-label {
+        font-size: 10px;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+      .legend {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        padding: 0 24px 20px;
+      }
+      .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .legend-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+      .legend-name {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .legend-pct {
+        font-size: 12px;
+        font-weight: 700;
+        margin-left: auto;
+        font-family: var(--font-mono);
+      }
+      .spending-overview {
+        padding: 0 0 0;
+      }
+      .day-bars {
+        display: flex;
+        align-items: flex-end;
+        gap: 4px;
+        height: 60px;
+      }
+      .day-bar-wrap {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+      }
+      .day-bar-fill {
+        width: 100%;
+        border-radius: 4px 4px 0 0;
+        min-height: 4px;
+      }
+      .day-bar-label {
+        font-size: 9px;
+        color: var(--muted);
+        font-family: var(--font-mono);
+      }
+
+      /* ── SECRET SCREEN ── */
+      #secretScreen {
+        padding-bottom: 90px;
+      }
+      .secret-header {
+        padding: 52px 24px 24px;
+        background: linear-gradient(
+          180deg,
+          rgba(255, 106, 176, 0.05) 0%,
+          transparent 100%
+        );
+      }
+      .secret-title {
+        font-size: 28px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .secret-subtitle {
+        font-size: 12px;
+        color: var(--muted);
+        font-family: var(--font-mono);
+        margin-top: 6px;
+      }
+
+      /* ── STOCKS SCREEN ── */
+      #stocksScreen {
+        padding-bottom: 90px;
+      }
+      .stocks-header {
+        padding: 52px 24px 24px;
+        background: linear-gradient(
+          180deg,
+          rgba(106, 200, 247, 0.05) 0%,
+          transparent 100%
+        );
+      }
+      .stocks-title {
+        font-size: 28px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .stocks-subtitle {
+        font-size: 12px;
+        color: var(--muted);
+        font-family: var(--font-mono);
+        margin-top: 6px;
+      }
+
+      /* Stock Summary Cards */
+      .stock-summary {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        padding: 0 24px 24px;
+      }
+      .stock-stat {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 18px;
+      }
+      .stock-stat-icon {
+        font-size: 20px;
+        margin-bottom: 8px;
+      }
+      .stock-stat-val {
+        font-size: 18px;
+        font-weight: 800;
+        margin-bottom: 2px;
+      }
+      .stock-stat-label {
+        font-size: 11px;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-family: var(--font-mono);
+      }
+
+      /* Stock Item */
+      .stock-item {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 16px;
+        margin-bottom: 10px;
+        position: relative;
+        overflow: hidden;
+      }
+      .stock-item.open-position {
+        border-color: rgba(106, 200, 247, 0.25);
+      }
+      .stock-item.open-position::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        background: var(--stock);
+      }
+      .stock-item.closed-profit {
+        border-color: rgba(106, 247, 168, 0.25);
+      }
+      .stock-item.closed-profit::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        background: var(--success);
+      }
+      .stock-item.closed-loss {
+        border-color: rgba(247, 106, 106, 0.25);
+      }
+      .stock-item.closed-loss::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        background: var(--danger);
+      }
+      .stock-row1 {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 10px;
+      }
+      .stock-name {
+        font-size: 16px;
+        font-weight: 800;
+        letter-spacing: 0.5px;
+      }
+      .stock-badge {
+        font-size: 10px;
+        padding: 3px 10px;
+        border-radius: 50px;
+        font-family: var(--font-mono);
+        font-weight: 700;
+      }
+      .stock-badge.open {
+        background: var(--stock-glow);
+        color: var(--stock);
+        border: 1px solid rgba(106, 200, 247, 0.2);
+      }
+      .stock-badge.profit {
+        background: var(--success-glow);
+        color: var(--success);
+        border: 1px solid rgba(106, 247, 168, 0.2);
+      }
+      .stock-badge.loss {
+        background: var(--danger-glow);
+        color: var(--danger);
+        border: 1px solid rgba(247, 106, 106, 0.2);
+      }
+      .stock-badge.reinvested {
+        background: var(--accent-glow);
+        color: var(--accent2);
+        border: 1px solid rgba(124, 106, 247, 0.2);
+      }
+      .stock-row2 {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .stock-detail {
+        font-size: 11px;
+        color: var(--muted);
+        font-family: var(--font-mono);
+      }
+      .stock-detail span {
+        color: var(--text);
+        font-weight: 700;
+      }
+      .stock-pnl {
+        font-size: 15px;
+        font-weight: 800;
+        font-family: var(--font-mono);
+        margin-top: 8px;
+      }
+      .stock-pnl.profit {
+        color: var(--success);
+      }
+      .stock-pnl.loss {
+        color: var(--danger);
+      }
+      .stock-pnl.holding {
+        color: var(--stock);
+      }
+      .stock-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .stock-btn {
+        flex: 1;
+        padding: 8px;
+        border-radius: 10px;
+        border: 1px solid var(--border2);
+        background: var(--surface2);
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        font-family: var(--font-mono);
+        text-align: center;
+        transition: all 0.2s;
+      }
+      .stock-btn.sell {
+        color: var(--success);
+        border-color: rgba(106, 247, 168, 0.3);
+      }
+      .stock-btn.edit-s {
+        color: var(--accent);
+        border-color: rgba(124, 106, 247, 0.3);
+      }
+      .stock-btn.del-s {
+        color: var(--danger);
+        border-color: rgba(247, 106, 106, 0.3);
+      }
+      .stock-btn:active {
+        transform: scale(0.95);
+      }
+
+      /* ── SETTINGS ── */
+      #settingsScreen {
+        padding-bottom: 90px;
+      }
+      .settings-header {
+        padding: 52px 24px 24px;
+      }
+      .settings-section {
+        padding: 0 24px 24px;
+      }
+      .settings-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        overflow: hidden;
+      }
+      .settings-row {
+        display: flex;
+        align-items: center;
+        padding: 16px;
+        border-bottom: 1px solid var(--border);
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+      .settings-row:last-child {
+        border-bottom: none;
+      }
+      .settings-row:active {
+        background: var(--surface2);
+      }
+      .settings-row-icon {
+        font-size: 20px;
+        margin-right: 14px;
+      }
+      .settings-row-text {
+        flex: 1;
+      }
+      .settings-row-title {
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .settings-row-sub {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+      .settings-row-right {
+        font-size: 18px;
+        color: var(--muted);
+      }
+
+      /* Radio group for stock status */
+      .radio-group {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 4px;
+      }
+      .radio-opt {
+        padding: 8px 14px;
+        border-radius: 10px;
+        border: 1px solid var(--border2);
+        background: var(--surface2);
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        font-family: var(--font-mono);
+        transition: all 0.2s;
+      }
+      .radio-opt.selected {
+        border-color: var(--accent);
+        color: var(--accent);
+        background: var(--accent-glow);
+      }
+
+      /* Sell section inside modal */
+      .sell-section {
+        background: var(--surface2);
+        border: 1px solid rgba(106, 247, 168, 0.15);
+        border-radius: 14px;
+        padding: 16px;
+        margin-bottom: 16px;
+        display: none;
+      }
+      .sell-section.visible {
+        display: block;
+      }
+      .sell-section-title {
+        font-size: 12px;
+        color: var(--success);
+        font-family: var(--font-mono);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ══════════════════════════════════════ -->
+    <!-- LOCK SCREEN                           -->
+    <!-- ══════════════════════════════════════ -->
+    <div id="lockScreen" class="screen active">
+      <div class="lock-content">
+        <div class="vault-logo">🔐</div>
+        <div class="lock-title">VAULT</div>
+        <div class="lock-sub">Your money. Your secrets.</div>
+        <div class="pin-dots">
+          <div class="pin-dot" id="d0"></div>
+          <div class="pin-dot" id="d1"></div>
+          <div class="pin-dot" id="d2"></div>
+          <div class="pin-dot" id="d3"></div>
+        </div>
+        <div class="numpad">
+          <button class="num-btn" onclick="enterPin('1')">1</button>
+          <button class="num-btn" onclick="enterPin('2')">2</button>
+          <button class="num-btn" onclick="enterPin('3')">3</button>
+          <button class="num-btn" onclick="enterPin('4')">4</button>
+          <button class="num-btn" onclick="enterPin('5')">5</button>
+          <button class="num-btn" onclick="enterPin('6')">6</button>
+          <button class="num-btn" onclick="enterPin('7')">7</button>
+          <button class="num-btn" onclick="enterPin('8')">8</button>
+          <button class="num-btn" onclick="enterPin('9')">9</button>
+          <button class="num-btn empty"></button>
+          <button class="num-btn" onclick="enterPin('0')">0</button>
+          <button class="num-btn del" onclick="deletePin()">⌫</button>
+        </div>
+        <div class="pin-hint" id="pinHint">Enter your 4-digit PIN</div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════ -->
+    <!-- MAIN APP (HOME)                       -->
+    <!-- ══════════════════════════════════════ -->
+    <div id="mainApp" class="screen">
+      <div class="app-header">
+        <div class="header-row">
+          <div>
+            <div class="header-greeting">Good day 👋</div>
+            <div class="header-title">Where'd it all go?</div>
+          </div>
+          <div class="lock-btn" onclick="lockApp()">🔒</div>
+        </div>
+      </div>
+
+      <div class="month-selector">
+        <div class="month-arrow" onclick="changeMonth(-1)">‹</div>
+        <div class="month-display" id="currentMonthDisplay">—</div>
+        <div class="month-arrow" onclick="changeMonth(1)">›</div>
+      </div>
+
+      <div class="balance-card">
+        <div class="balance-label">Remaining Balance</div>
+        <div class="balance-amount" id="remainingBalance">₹0</div>
+        <div class="balance-month" id="balanceMonth">
+          of ₹0 salary this month
+        </div>
+        <div class="balance-bars">
+          <div class="bar-item">
+            <div class="bar-label">Spent</div>
+            <div class="bar-track">
+              <div class="bar-fill spent" id="spentBar" style="width: 0%"></div>
+            </div>
+            <div class="bar-val" id="spentPct" style="color: var(--danger)">
+              0%
+            </div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-label">Saved</div>
+            <div class="bar-track">
+              <div class="bar-fill saved" id="savedBar" style="width: 0%"></div>
+            </div>
+            <div class="bar-val" id="savedPct" style="color: var(--success)">
+              0%
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="salary-card" onclick="openSalaryModal()">
+        <div class="salary-icon">💰</div>
+        <div class="salary-info">
+          <div class="salary-label">Monthly Salary</div>
+          <div class="salary-val" id="salaryDisplay">Set your salary →</div>
+        </div>
+        <div style="color: var(--muted); font-size: 20px">✏️</div>
+      </div>
+
+      <div class="quick-stats">
+        <div class="stat-card">
+          <div class="stat-icon">📉</div>
+          <div class="stat-val" id="totalSpent">₹0</div>
+          <div class="stat-label">Total Spent</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🧾</div>
+          <div class="stat-val" id="txnCount">0</div>
+          <div class="stat-label">Transactions</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📊</div>
+          <div class="stat-val" id="dailyAvg">₹0</div>
+          <div class="stat-label">Daily Avg</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🔮</div>
+          <div class="stat-val" id="projection">₹0</div>
+          <div class="stat-label">Projected</div>
+        </div>
+      </div>
+
+      <div class="cat-scroll" id="catFilter">
+        <div class="cat-pill active" onclick="filterCat('all', this)">All</div>
+        <div class="cat-pill" onclick="filterCat('food', this)">🍔 Food</div>
+        <div class="cat-pill" onclick="filterCat('transport', this)">
+          🚗 Transport
+        </div>
+        <div class="cat-pill" onclick="filterCat('shopping', this)">
+          🛍️ Shopping
+        </div>
+        <div class="cat-pill" onclick="filterCat('bills', this)">⚡ Bills</div>
+        <div class="cat-pill" onclick="filterCat('health', this)">
+          💊 Health
+        </div>
+        <div class="cat-pill" onclick="filterCat('entertainment', this)">
+          🎬 Entertainment
+        </div>
+        <div class="cat-pill" onclick="filterCat('other', this)">📦 Other</div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">Transactions</div>
+          <div class="section-action" onclick="openAddModal()">+ Add</div>
+        </div>
+        <div class="expense-list" id="expenseList">
+          <div class="empty-state">
+            <div class="empty-icon">💸</div>
+            <div class="empty-text">
+              No transactions yet.<br />Tap + to add your first expense.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════ -->
+    <!-- CHARTS SCREEN                         -->
+    <!-- ══════════════════════════════════════ -->
+    <div id="chartsScreen" class="screen">
+      <div class="charts-header">
+        <div class="header-greeting">Analytics</div>
+        <div class="header-title">Spending Breakdown</div>
+      </div>
+      <div class="month-selector">
+        <div class="month-arrow" onclick="changeMonth(-1)">‹</div>
+        <div class="month-display" id="chartsMonthDisplay">—</div>
+        <div class="month-arrow" onclick="changeMonth(1)">›</div>
+      </div>
+      <div class="donut-wrap">
+        <div class="donut-container">
+          <svg viewBox="0 0 200 200" width="200" height="200" id="donutSvg">
+            <circle
+              cx="100"
+              cy="100"
+              r="75"
+              fill="none"
+              stroke="rgba(255,255,255,0.04)"
+              stroke-width="28"
+            />
+            <text
+              x="100"
+              y="94"
+              text-anchor="middle"
+              fill="rgba(255,255,255,0.15)"
+              font-size="14"
+              font-family="Syne"
+            >
+              No
+            </text>
+            <text
+              x="100"
+              y="114"
+              text-anchor="middle"
+              fill="rgba(255,255,255,0.15)"
+              font-size="14"
+              font-family="Syne"
+            >
+              data
+            </text>
+          </svg>
+          <div class="donut-center" id="donutCenter" style="display: none">
+            <div class="donut-total" id="donutTotal">₹0</div>
+            <div class="donut-label">spent</div>
+          </div>
+        </div>
+      </div>
+      <div class="legend" id="chartLegend"></div>
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">Daily Spending</div>
+        </div>
+        <div class="spending-overview">
+          <div class="day-bars" id="dayBars"></div>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">Budget Limits</div>
+          <div class="section-action" onclick="openBudgetModal()">
+            Set limits
+          </div>
+        </div>
+        <div class="budget-list" id="budgetList"></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════ -->
+    <!-- STOCKS SCREEN                         -->
+    <!-- ══════════════════════════════════════ -->
+    <div id="stocksScreen" class="screen">
+      <div class="stocks-header">
+        <div class="stocks-title">📈 Stock Portfolio</div>
+        <div class="stocks-subtitle">
+          Track your investments · P&L · Reinvestments
+        </div>
+      </div>
+
+      <div class="stock-summary">
+        <div class="stock-stat">
+          <div class="stock-stat-icon">💼</div>
+          <div class="stock-stat-val" id="totalInvested">₹0</div>
+          <div class="stock-stat-label">Invested</div>
+        </div>
+        <div class="stock-stat">
+          <div class="stock-stat-icon">📊</div>
+          <div class="stock-stat-val" id="openPositions">0</div>
+          <div class="stock-stat-label">Open Pos.</div>
+        </div>
+        <div class="stock-stat">
+          <div class="stock-stat-icon">✅</div>
+          <div
+            class="stock-stat-val"
+            id="totalRealized"
+            style="color: var(--success)"
+          >
+            ₹0
+          </div>
+          <div class="stock-stat-label">Realized P&L</div>
+        </div>
+        <div class="stock-stat">
+          <div class="stock-stat-icon">🔄</div>
+          <div class="stock-stat-val" id="reinvestedAmt">₹0</div>
+          <div class="stock-stat-label">Reinvested</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">My Positions</div>
+          <div class="section-action" onclick="openStockModal()">
+            + Add Stock
+          </div>
+        </div>
+        <div id="stockList">
+          <div class="empty-state">
+            <div class="empty-icon">📈</div>
+            <div class="empty-text">
+              No investments tracked yet.<br />Tap + Add Stock to get started.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════ -->
+    <!-- SECRET SCREEN                         -->
+    <!-- ══════════════════════════════════════ -->
+    <div id="secretScreen" class="screen">
+      <div class="secret-header">
+        <div class="secret-title">🔮 Private Vault</div>
+        <div class="secret-subtitle">
+          Hidden from main view · Only you can see this
+        </div>
+      </div>
+      <div class="section">
+        <div class="expense-list" id="secretList">
+          <div class="empty-state">
+            <div class="empty-icon">🤫</div>
+            <div class="empty-text">
+              Your private expenses live here.<br />Mark an expense as secret to
+              hide it.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════ -->
+    <!-- SETTINGS SCREEN                       -->
+    <!-- ══════════════════════════════════════ -->
+    <div id="settingsScreen" class="screen">
+      <div class="settings-header">
+        <div class="header-greeting">Preferences</div>
+        <div class="header-title">Settings</div>
+      </div>
+      <div class="settings-section">
+        <div class="section-title" style="margin-bottom: 14px">Security</div>
+        <div class="setup-card">
+          <div class="setup-title">🔑 Change PIN</div>
+          <div class="setup-sub">Enter a new 4-digit PIN</div>
+          <div class="setup-pin-row">
+            <input
+              class="setup-pin-input"
+              id="newPinInput"
+              type="password"
+              maxlength="4"
+              placeholder="••••"
+              inputmode="numeric"
+            />
+            <button class="setup-pin-btn" onclick="savePin()">Save</button>
+          </div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="section-title" style="margin-bottom: 14px">Data</div>
+        <div class="settings-card">
+          <div class="settings-row" onclick="exportData()">
+            <div class="settings-row-icon">📤</div>
+            <div class="settings-row-text">
+              <div class="settings-row-title">Export Data</div>
+              <div class="settings-row-sub">Download all data as JSON</div>
+            </div>
+            <div class="settings-row-right">›</div>
+          </div>
+          <div class="settings-row" onclick="clearData()">
+            <div class="settings-row-icon">🗑️</div>
+            <div class="settings-row-text">
+              <div class="settings-row-title" style="color: var(--danger)">
+                Clear All Data
+              </div>
+              <div class="settings-row-sub">
+                Remove all transactions & stocks
+              </div>
+            </div>
+            <div class="settings-row-right">›</div>
+          </div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-card">
+          <div class="settings-row">
+            <div class="settings-row-icon">🧠</div>
+            <div class="settings-row-text">
+              <div class="settings-row-title">VAULT</div>
+              <div class="settings-row-sub">
+                v2.0 · Expenses + Stocks · Made for you
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════ -->
+    <!-- BOTTOM NAV                            -->
+    <!-- ══════════════════════════════════════ -->
+    <div class="bottom-nav" id="bottomNav">
+      <div class="nav-item active" id="nav-home" onclick="switchTab('home')">
+        <div class="nav-icon">🏠</div>
+        <div class="nav-label">Home</div>
+      </div>
+      <div class="nav-item" id="nav-charts" onclick="switchTab('charts')">
+        <div class="nav-icon">📊</div>
+        <div class="nav-label">Charts</div>
+      </div>
+      <!-- <div
+        style="
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+        "
+      >
+        <div class="nav-add" onclick="openAddModal()">+</div>
+      </div> -->
+      <div class="nav-item" id="nav-stocks" onclick="switchTab('stocks')">
+        <div class="nav-icon">📈</div>
+        <div class="nav-label">Stocks</div>
+      </div>
+      <div class="nav-item" id="nav-secret" onclick="switchTab('secret')">
+        <div class="nav-icon">🔮</div>
+        <div class="nav-label">Private</div>
+      </div>
+      <div class="nav-item" id="nav-settings" onclick="switchTab('settings')">
+        <div class="nav-icon">⚙️</div>
+        <div class="nav-label">Settings</div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════ -->
+    <!-- ADD / EDIT EXPENSE MODAL              -->
+    <!-- ══════════════════════════════════════ -->
+    <div class="modal-overlay" id="addModal">
+      <div class="modal">
+        <div class="modal-handle"></div>
+        <div class="modal-title" id="addModalTitle">Add Transaction</div>
+        <input type="hidden" id="editTxnId" value="" />
+
+        <div class="type-toggle">
+          <button
+            class="type-btn active expense"
+            id="typeExpense"
+            onclick="setType('expense')"
+          >
+            💸 Expense
+          </button>
+          <button
+            class="type-btn income"
+            id="typeIncome"
+            onclick="setType('income')"
+          >
+            💰 Income
+          </button>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Amount</label>
+          <div class="amount-input-wrap">
+            <span class="amount-prefix">₹</span>
+            <input
+              class="form-input"
+              id="amountInput"
+              type="number"
+              placeholder="0"
+              inputmode="decimal"
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <input
+            class="form-input"
+            id="descInput"
+            type="text"
+            placeholder="What did you spend on?"
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select class="form-select" id="catInput">
+            <option value="food">🍔 Food & Dining</option>
+            <option value="transport">🚗 Transport</option>
+            <option value="shopping">🛍️ Shopping</option>
+            <option value="bills">⚡ Bills & Utilities</option>
+            <option value="health">💊 Health</option>
+            <option value="entertainment">🎬 Entertainment</option>
+            <option value="other">📦 Other</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Date</label>
+          <input class="form-input" id="dateInput" type="date" />
+        </div>
+
+        <div class="secret-toggle" onclick="toggleSecret()">
+          <div class="secret-toggle-left">
+            <div class="secret-toggle-icon">🤫</div>
+            <div>
+              <div class="secret-toggle-text">Private Expense</div>
+              <div class="secret-toggle-sub">Hide from main view</div>
+            </div>
+          </div>
+          <div class="toggle-switch" id="secretSwitch"></div>
+        </div>
+
+        <button class="submit-btn" onclick="submitTransaction()">
+          Save Transaction
+        </button>
+        <div style="text-align: center; margin-top: 14px">
+          <span
+            style="font-size: 13px; color: var(--muted); cursor: pointer"
+            onclick="closeModal('addModal')"
+            >Cancel</span
+          >
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════ -->
+    <!-- SALARY MODAL                          -->
+    <!-- ══════════════════════════════════════ -->
+    <div class="modal-overlay" id="salaryModal">
+      <div class="modal">
+        <div class="modal-handle"></div>
+        <div class="modal-title">Set Monthly Salary</div>
+        <div class="form-group">
+          <label class="form-label">Your Take-Home Salary</label>
+          <div class="amount-input-wrap">
+            <span class="amount-prefix">₹</span>
+            <input
+              class="form-input"
+              id="salaryInput"
+              type="number"
+              placeholder="50000"
+              inputmode="decimal"
+            />
+          </div>
+          <div class="input-note">
+            Used to calculate remaining balance and savings %
+          </div>
+        </div>
+        <button class="submit-btn" onclick="saveSalary()">Save Salary</button>
+        <div style="text-align: center; margin-top: 14px">
+          <span
+            style="font-size: 13px; color: var(--muted); cursor: pointer"
+            onclick="closeModal('salaryModal')"
+            >Cancel</span
+          >
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════ -->
+    <!-- BUDGET MODAL                          -->
+    <!-- ══════════════════════════════════════ -->
+    <div class="modal-overlay" id="budgetModal">
+      <div class="modal">
+        <div class="modal-handle"></div>
+        <div class="modal-title">Set Budget Limits</div>
+        <div id="budgetInputs"></div>
+        <button class="submit-btn" onclick="saveBudgets()">Save Budgets</button>
+        <div style="text-align: center; margin-top: 14px">
+          <span
+            style="font-size: 13px; color: var(--muted); cursor: pointer"
+            onclick="closeModal('budgetModal')"
+            >Cancel</span
+          >
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════ -->
+    <!-- STOCK MODAL (ADD / EDIT)              -->
+    <!-- ══════════════════════════════════════ -->
+    <div class="modal-overlay" id="stockModal">
+      <div class="modal">
+        <div class="modal-handle"></div>
+        <div class="modal-title" id="stockModalTitle">Add Stock Investment</div>
+        <input type="hidden" id="editStockId" value="" />
+
+        <div class="form-group">
+          <label class="form-label">Stock Name / Ticker</label>
+          <input
+            class="form-input"
+            id="stockName"
+            type="text"
+            placeholder="e.g. RELIANCE, TCS, INFY"
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Amount Invested (₹)</label>
+          <div class="amount-input-wrap">
+            <span class="amount-prefix">₹</span>
+            <input
+              class="form-input"
+              id="stockBuyAmt"
+              type="number"
+              placeholder="0"
+              inputmode="decimal"
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Buy Price per Share (₹)</label>
+          <div class="amount-input-wrap">
+            <span class="amount-prefix">₹</span>
+            <input
+              class="form-input"
+              id="stockBuyPrice"
+              type="number"
+              placeholder="0"
+              inputmode="decimal"
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Number of Shares</label>
+          <input
+            class="form-input"
+            id="stockQty"
+            type="number"
+            placeholder="0"
+            inputmode="decimal"
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Buy Date</label>
+          <input class="form-input" id="stockBuyDate" type="date" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <div class="radio-group" id="stockStatusGroup">
+            <div
+              class="radio-opt selected"
+              onclick="selectStockStatus('holding', this)"
+            >
+              📊 Holding
+            </div>
+            <div class="radio-opt" onclick="selectStockStatus('sold', this)">
+              ✅ Sold
+            </div>
+          </div>
+        </div>
+
+        <!-- Sell details — shown only when status = sold -->
+        <div class="sell-section" id="sellSection">
+          <div class="sell-section-title">📤 Sell Details</div>
+          <div class="form-group">
+            <label class="form-label">Sell Price per Share (₹)</label>
+            <div class="amount-input-wrap">
+              <span class="amount-prefix">₹</span>
+              <input
+                class="form-input"
+                id="stockSellPrice"
+                type="number"
+                placeholder="0"
+                inputmode="decimal"
+              />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Sell Date</label>
+            <input class="form-input" id="stockSellDate" type="date" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">What did you do with the proceeds?</label>
+            <div class="radio-group" id="proceedsGroup">
+              <div
+                class="radio-opt selected"
+                onclick="selectProceeds('withdrawn', this)"
+              >
+                💸 Withdrew
+              </div>
+              <div
+                class="radio-opt"
+                onclick="selectProceeds('reinvested', this)"
+              >
+                🔄 Reinvested
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Notes (optional)</label>
+          <input
+            class="form-input"
+            id="stockNotes"
+            type="text"
+            placeholder="Any notes about this trade"
+          />
+        </div>
+
+        <button class="submit-btn" onclick="submitStock()">Save Stock</button>
+        <div style="text-align: center; margin-top: 14px">
+          <span
+            style="font-size: 13px; color: var(--muted); cursor: pointer"
+            onclick="closeModal('stockModal')"
+            >Cancel</span
+          >
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+      // ══════════════════════════════════════════════
+      // STATE
+      // ══════════════════════════════════════════════
+      let state = {
+        pin: localStorage.getItem("vault_pin") || "1234",
+        salary: parseFloat(localStorage.getItem("vault_salary")) || 0,
+        transactions: JSON.parse(localStorage.getItem("vault_txns") || "[]"),
+        budgets: JSON.parse(localStorage.getItem("vault_budgets") || "{}"),
+        stocks: JSON.parse(localStorage.getItem("vault_stocks") || "[]"),
+        currentMonth: new Date().getMonth(),
+        currentYear: new Date().getFullYear(),
+      };
+
+      let pinBuffer = "";
+      let currentTxnType = "expense";
+      let isSecret = false;
+      let currentCatFilter = "all";
+      let currentStockStatus = "holding";
+      let currentProceeds = "withdrawn";
+
+      // ══════════════════════════════════════════════
+      // SAVE helpers
+      // ══════════════════════════════════════════════
+      function saveTransactions() {
+        localStorage.setItem("vault_txns", JSON.stringify(state.transactions));
+      }
+      function saveStocks() {
+        localStorage.setItem("vault_stocks", JSON.stringify(state.stocks));
+      }
+
+      // ══════════════════════════════════════════════
+      // LOCK / PIN
+      // ══════════════════════════════════════════════
+      function enterPin(digit) {
+        if (pinBuffer.length >= 4) return;
+        pinBuffer += digit;
+        updateDots();
+        if (pinBuffer.length === 4) setTimeout(checkPin, 100);
+      }
+      function deletePin() {
+        pinBuffer = pinBuffer.slice(0, -1);
+        updateDots();
+      }
+      function updateDots() {
+        for (let i = 0; i < 4; i++) {
+          const d = document.getElementById("d" + i);
+          d.classList.toggle("filled", i < pinBuffer.length);
+          d.classList.remove("error");
+        }
+      }
+      function checkPin() {
+        if (pinBuffer === state.pin) {
+          showApp();
+        } else {
+          for (let i = 0; i < 4; i++)
+            document.getElementById("d" + i).classList.add("error");
+          document.getElementById("pinHint").textContent =
+            "Wrong PIN. Try again.";
+          setTimeout(() => {
+            pinBuffer = "";
+            updateDots();
+            document.getElementById("pinHint").textContent =
+              "Enter your 4-digit PIN";
+          }, 800);
+        }
+      }
+      function showApp() {
+        document.getElementById("lockScreen").classList.remove("active");
+        document.getElementById("mainApp").classList.add("active");
+        document.getElementById("bottomNav").style.display = "flex";
+        pinBuffer = "";
+        updateDots();
+        renderAll();
+      }
+      function lockApp() {
+        document
+          .querySelectorAll(".screen")
+          .forEach((s) => s.classList.remove("active"));
+        document.getElementById("lockScreen").classList.add("active");
+        document.getElementById("bottomNav").style.display = "none";
+        pinBuffer = "";
+        updateDots();
+        document.getElementById("pinHint").textContent =
+          "Enter your 4-digit PIN";
+      }
+      function savePin() {
+        const v = document.getElementById("newPinInput").value;
+        if (v.length !== 4 || !/^\d{4}$/.test(v)) {
+          showToast("❌ PIN must be 4 digits");
+          return;
+        }
+        state.pin = v;
+        localStorage.setItem("vault_pin", v);
+        document.getElementById("newPinInput").value = "";
+        showToast("✅ PIN updated!");
+      }
+
+      // ══════════════════════════════════════════════
+      // NAVIGATION
+      // ══════════════════════════════════════════════
+      function switchTab(tab) {
+        const map = {
+          home: "mainApp",
+          charts: "chartsScreen",
+          stocks: "stocksScreen",
+          secret: "secretScreen",
+          settings: "settingsScreen",
+        };
+        document
+          .querySelectorAll(".screen")
+          .forEach((s) => s.classList.remove("active"));
+        document.getElementById(map[tab]).classList.add("active");
+        document
+          .querySelectorAll(".nav-item")
+          .forEach((n) => n.classList.remove("active"));
+        const navEl = document.getElementById("nav-" + tab);
+        if (navEl) navEl.classList.add("active");
+        if (tab === "charts") renderCharts();
+        if (tab === "secret") renderSecret();
+        if (tab === "stocks") renderStocks();
+      }
+
+      // ══════════════════════════════════════════════
+      // MONTHS
+      // ══════════════════════════════════════════════
+      const MONTHS = [
+        "JANUARY",
+        "FEBRUARY",
+        "MARCH",
+        "APRIL",
+        "MAY",
+        "JUNE",
+        "JULY",
+        "AUGUST",
+        "SEPTEMBER",
+        "OCTOBER",
+        "NOVEMBER",
+        "DECEMBER",
+      ];
+      function changeMonth(dir) {
+        state.currentMonth += dir;
+        if (state.currentMonth < 0) {
+          state.currentMonth = 11;
+          state.currentYear--;
+        }
+        if (state.currentMonth > 11) {
+          state.currentMonth = 0;
+          state.currentYear++;
+        }
+        renderAll();
+      }
+      function monthLabel() {
+        return MONTHS[state.currentMonth] + " " + state.currentYear;
+      }
+      function getMonthTxns() {
+        return state.transactions.filter((t) => {
+          const d = new Date(t.date + "T00:00:00");
+          return (
+            d.getMonth() === state.currentMonth &&
+            d.getFullYear() === state.currentYear
+          );
+        });
+      }
+
+      // ══════════════════════════════════════════════
+      // SALARY
+      // ══════════════════════════════════════════════
+      function openSalaryModal() {
+        document.getElementById("salaryInput").value = state.salary || "";
+        openModal("salaryModal");
+      }
+      function saveSalary() {
+        const v = parseFloat(document.getElementById("salaryInput").value);
+        if (!v || v <= 0) {
+          showToast("❌ Enter a valid salary");
+          return;
+        }
+        state.salary = v;
+        localStorage.setItem("vault_salary", v);
+        closeModal("salaryModal");
+        renderAll();
+        showToast("💰 Salary saved!");
+      }
+
+      // ══════════════════════════════════════════════
+      // TRANSACTIONS — ADD / EDIT / DELETE
+      // ══════════════════════════════════════════════
+      function openAddModal() {
+        document.getElementById("editTxnId").value = "";
+        document.getElementById("addModalTitle").textContent =
+          "Add Transaction";
+        document.getElementById("amountInput").value = "";
+        document.getElementById("descInput").value = "";
+        document.getElementById("dateInput").value = new Date()
+          .toISOString()
+          .split("T")[0];
+        document.getElementById("catInput").value = "food";
+        isSecret = false;
+        document.getElementById("secretSwitch").classList.remove("on");
+        setType("expense");
+        openModal("addModal");
+      }
+
+      function openEditModal(id) {
+        const t = state.transactions.find((x) => x.id === id);
+        if (!t) return;
+        document.getElementById("editTxnId").value = id;
+        document.getElementById("addModalTitle").textContent =
+          "Edit Transaction";
+        document.getElementById("amountInput").value = t.amount;
+        document.getElementById("descInput").value = t.desc;
+        document.getElementById("dateInput").value = t.date;
+        document.getElementById("catInput").value = t.cat;
+        isSecret = t.secret || false;
+        document
+          .getElementById("secretSwitch")
+          .classList.toggle("on", isSecret);
+        setType(t.type);
+        openModal("addModal");
+      }
+
+      function setType(t) {
+        currentTxnType = t;
+        document
+          .getElementById("typeExpense")
+          .classList.toggle("active", t === "expense");
+        document
+          .getElementById("typeIncome")
+          .classList.toggle("active", t === "income");
+      }
+      function toggleSecret() {
+        isSecret = !isSecret;
+        document
+          .getElementById("secretSwitch")
+          .classList.toggle("on", isSecret);
+      }
+
+      function submitTransaction() {
+        const amount = parseFloat(document.getElementById("amountInput").value);
+        const desc = document.getElementById("descInput").value.trim();
+        const cat = document.getElementById("catInput").value;
+        const date = document.getElementById("dateInput").value;
+        const editId = document.getElementById("editTxnId").value;
+
+        if (!amount || amount <= 0) {
+          showToast("❌ Enter a valid amount");
+          return;
+        }
+        if (!desc) {
+          showToast("❌ Add a description");
+          return;
+        }
+        if (!date) {
+          showToast("❌ Pick a date");
+          return;
+        }
+
+        if (editId) {
+          // EDIT existing
+          const idx = state.transactions.findIndex(
+            (x) => x.id === parseInt(editId),
+          );
+          if (idx !== -1) {
+            state.transactions[idx] = {
+              ...state.transactions[idx],
+              amount,
+              desc,
+              cat,
+              date,
+              type: currentTxnType,
+              secret: isSecret,
+            };
+          }
+          showToast("✏️ Transaction updated!");
+        } else {
+          // NEW
+          state.transactions.unshift({
+            id: Date.now(),
+            amount,
+            desc,
+            cat,
+            date,
+            type: currentTxnType,
+            secret: isSecret,
+          });
+          showToast(
+            isSecret ? "🤫 Private expense saved!" : "✅ Transaction saved!",
+          );
+        }
+
+        saveTransactions();
+        closeModal("addModal");
+        renderAll();
+        renderSecret();
+      }
+
+      function deleteTransaction(id) {
+        if (!confirm("Delete this transaction?")) return;
+        state.transactions = state.transactions.filter((t) => t.id !== id);
+        saveTransactions();
+        renderAll();
+        renderSecret();
+        showToast("🗑️ Deleted");
+      }
+
+      // ══════════════════════════════════════════════
+      // RENDER HOME
+      // ══════════════════════════════════════════════
+      const CAT_COLORS = {
+        food: "#f76a6a",
+        transport: "#6af7a8",
+        shopping: "#7c6af7",
+        bills: "#f7c56a",
+        health: "#6ac8f7",
+        entertainment: "#f76ab0",
+        other: "#a0a0b8",
+      };
+      const CAT_ICONS = {
+        food: "🍔",
+        transport: "🚗",
+        shopping: "🛍️",
+        bills: "⚡",
+        health: "💊",
+        entertainment: "🎬",
+        other: "📦",
+      };
+      const CAT_LABELS = {
+        food: "Food",
+        transport: "Transport",
+        shopping: "Shopping",
+        bills: "Bills",
+        health: "Health",
+        entertainment: "Entertainment",
+        other: "Other",
+      };
+
+      function fmt(n) {
+        if (n >= 100000) return "₹" + (n / 100000).toFixed(1) + "L";
+        if (n >= 1000) return "₹" + (n / 1000).toFixed(1) + "K";
+        return "₹" + Math.round(n).toLocaleString("en-IN");
+      }
+      function fmtFull(n) {
+        return "₹" + n.toLocaleString("en-IN");
+      }
+
+      function renderAll() {
+        document.getElementById("currentMonthDisplay").textContent =
+          monthLabel();
+        document.getElementById("chartsMonthDisplay").textContent =
+          monthLabel();
+
+        const txns = getMonthTxns();
+        // expenses subtract balance; income adds to balance
+        const expenses = txns.filter((t) => t.type === "expense");
+        const incomes = txns.filter((t) => t.type === "income");
+        const totalSpent = expenses.reduce((s, t) => s + t.amount, 0);
+        const extraIncome = incomes.reduce((s, t) => s + t.amount, 0);
+        const salary = state.salary;
+        // remaining = salary + any extra income logged - expenses
+        const totalIncome = salary + extraIncome;
+        const remaining = Math.max(0, totalIncome - totalSpent);
+
+        document.getElementById("salaryDisplay").textContent =
+          salary > 0 ? fmt(salary) + " / month" : "Set your salary →";
+        document.getElementById("remainingBalance").textContent =
+          fmt(remaining);
+        document.getElementById("balanceMonth").textContent =
+          "of " + (salary > 0 ? fmt(salary) : "₹—") + " salary this month";
+
+        const spentPct =
+          totalIncome > 0 ? Math.min(100, (totalSpent / totalIncome) * 100) : 0;
+        const savedPct = totalIncome > 0 ? Math.max(0, 100 - spentPct) : 0;
+        document.getElementById("spentBar").style.width = spentPct + "%";
+        document.getElementById("savedBar").style.width = savedPct + "%";
+        document.getElementById("spentPct").textContent =
+          spentPct.toFixed(0) + "%";
+        document.getElementById("savedPct").textContent =
+          savedPct.toFixed(0) + "%";
+
+        document.getElementById("totalSpent").textContent = fmt(totalSpent);
+        document.getElementById("txnCount").textContent = txns.length;
+
+        const today = new Date().getDate();
+        const daysInMonth = new Date(
+          state.currentYear,
+          state.currentMonth + 1,
+          0,
+        ).getDate();
+        document.getElementById("dailyAvg").textContent = fmt(
+          totalSpent / Math.max(1, today),
+        );
+        document.getElementById("projection").textContent = fmt(
+          (totalSpent / Math.max(1, today)) * daysInMonth,
+        );
+
+        renderExpenseList();
+      }
+
+      function filterCat(cat, el) {
+        currentCatFilter = cat;
+        document
+          .querySelectorAll(".cat-pill")
+          .forEach((p) => p.classList.remove("active"));
+        el.classList.add("active");
+        renderExpenseList();
+      }
+
+      function renderExpenseList() {
+        const list = document.getElementById("expenseList");
+        let txns = getMonthTxns().filter((t) => !t.secret);
+        if (currentCatFilter !== "all")
+          txns = txns.filter((t) => t.cat === currentCatFilter);
+
+        if (!txns.length) {
+          list.innerHTML = `<div class="empty-state"><div class="empty-icon">💸</div><div class="empty-text">No transactions here.<br>Tap + to add one.</div></div>`;
+          return;
+        }
+
+        list.innerHTML = txns
+          .map(
+            (t) => `
+    <div class="expense-item">
+      <div class="expense-icon" style="background:${CAT_COLORS[t.cat]}18">${CAT_ICONS[t.cat]}</div>
+      <div class="expense-info">
+        <div class="expense-name">${escHtml(t.desc)}</div>
+        <div class="expense-meta">${CAT_LABELS[t.cat]} · ${formatDate(t.date)}</div>
+        <div class="expense-actions">
+          <div class="action-btn edit" onclick="openEditModal(${t.id})">✏️ Edit</div>
+          <div class="action-btn del"  onclick="deleteTransaction(${t.id})">🗑️ Del</div>
+        </div>
+      </div>
+      <div class="expense-right">
+        <div class="expense-amount ${t.type === "income" ? "income" : ""}">${t.type === "income" ? "+" : "-"}${fmt(t.amount)}</div>
+      </div>
+    </div>
+  `,
+          )
+          .join("");
+      }
+
+      function renderSecret() {
+        const list = document.getElementById("secretList");
+        const txns = state.transactions.filter((t) => {
+          const d = new Date(t.date + "T00:00:00");
+          return (
+            t.secret &&
+            d.getMonth() === state.currentMonth &&
+            d.getFullYear() === state.currentYear
+          );
+        });
+        if (!txns.length) {
+          list.innerHTML = `<div class="empty-state"><div class="empty-icon">🤫</div><div class="empty-text">No private expenses yet.<br>Mark an expense as secret to hide it here.</div></div>`;
+          return;
+        }
+        list.innerHTML = txns
+          .map(
+            (t) => `
+    <div class="expense-item secret">
+      <div class="expense-icon" style="background:var(--secret-glow)">${CAT_ICONS[t.cat]}</div>
+      <div class="expense-info">
+        <div class="expense-name">${escHtml(t.desc)}</div>
+        <div class="expense-meta">${CAT_LABELS[t.cat]} · ${formatDate(t.date)}</div>
+        <div class="secret-badge">🔮 private</div>
+        <div class="expense-actions">
+          <div class="action-btn edit" onclick="openEditModal(${t.id})">✏️ Edit</div>
+          <div class="action-btn del"  onclick="deleteTransaction(${t.id})">🗑️ Del</div>
+        </div>
+      </div>
+      <div class="expense-right">
+        <div class="expense-amount">${t.type === "income" ? "+" : "-"}${fmt(t.amount)}</div>
+      </div>
+    </div>
+  `,
+          )
+          .join("");
+      }
+
+      // ══════════════════════════════════════════════
+      // CHARTS
+      // ══════════════════════════════════════════════
+      function renderCharts() {
+        const txns = getMonthTxns();
+        const expenses = txns.filter((t) => t.type === "expense");
+        const totalSpent = expenses.reduce((s, t) => s + t.amount, 0);
+
+        const catTotals = {};
+        expenses.forEach((t) => {
+          catTotals[t.cat] = (catTotals[t.cat] || 0) + t.amount;
+        });
+        const cats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+
+        const svg = document.getElementById("donutSvg");
+        document.getElementById("donutCenter").style.display = cats.length
+          ? "block"
+          : "none";
+        document.getElementById("donutTotal").textContent = fmt(totalSpent);
+
+        const r = 75,
+          cx = 100,
+          cy = 100,
+          circ = 2 * Math.PI * r;
+        if (!cats.length) {
+          svg.innerHTML = `<circle cx="100" cy="100" r="75" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="28"/>
+      <text x="100" y="94" text-anchor="middle" fill="rgba(255,255,255,0.15)" font-size="14" font-family="Syne">No</text>
+      <text x="100" y="114" text-anchor="middle" fill="rgba(255,255,255,0.15)" font-size="14" font-family="Syne">data</text>`;
+        } else {
+          let offset = 0,
+            segs = "";
+          cats.forEach(([cat, val]) => {
+            const dash = (val / totalSpent) * circ,
+              gap = circ - dash;
+            segs += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${CAT_COLORS[cat]}"
+        stroke-width="28" stroke-dasharray="${dash} ${gap}"
+        stroke-dashoffset="${-offset}" transform="rotate(-90 ${cx} ${cy})"/>`;
+            offset += dash;
+          });
+          svg.innerHTML =
+            `<circle cx="100" cy="100" r="75" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="28"/>` +
+            segs;
+        }
+
+        document.getElementById("chartLegend").innerHTML = cats
+          .map(
+            ([cat, val]) => `
+    <div class="legend-item">
+      <div class="legend-dot" style="background:${CAT_COLORS[cat]}"></div>
+      <div class="legend-name">${CAT_LABELS[cat]}</div>
+      <div class="legend-pct">${totalSpent > 0 ? ((val / totalSpent) * 100).toFixed(0) : 0}%</div>
+    </div>`,
+          )
+          .join("");
+
+        // Day bars
+        const daysInMonth = new Date(
+          state.currentYear,
+          state.currentMonth + 1,
+          0,
+        ).getDate();
+        const dayTotals = {};
+        expenses.forEach((t) => {
+          const day = new Date(t.date + "T00:00:00").getDate();
+          dayTotals[day] = (dayTotals[day] || 0) + t.amount;
+        });
+        const maxDay = Math.max(...Object.values(dayTotals), 1);
+        const days = Math.min(daysInMonth, 14),
+          startDay = Math.max(1, daysInMonth - days + 1);
+        let barsHTML = "";
+        for (let d = startDay; d <= daysInMonth; d++) {
+          const val = dayTotals[d] || 0;
+          const h = Math.max(4, (val / maxDay) * 50);
+          barsHTML += `<div class="day-bar-wrap">
+      <div class="day-bar-fill" style="height:${h}px;background:${val > 0 ? "var(--accent)" : "rgba(255,255,255,0.06)"}"></div>
+      <div class="day-bar-label">${d}</div>
+    </div>`;
+        }
+        document.getElementById("dayBars").innerHTML = barsHTML;
+        renderBudgetList();
+      }
+
+      function renderBudgetList() {
+        const expenses = getMonthTxns().filter((t) => t.type === "expense");
+        const catTotals = {};
+        expenses.forEach((t) => {
+          catTotals[t.cat] = (catTotals[t.cat] || 0) + t.amount;
+        });
+        const bl = document.getElementById("budgetList");
+        const cats = Object.keys(CAT_LABELS);
+        if (!cats.some((c) => state.budgets[c])) {
+          bl.innerHTML = `<div style="text-align:center;color:var(--muted);font-size:13px;padding:20px">Tap "Set limits" to add budget caps per category</div>`;
+          return;
+        }
+        bl.innerHTML = cats
+          .filter((c) => state.budgets[c])
+          .map((c) => {
+            const spent = catTotals[c] || 0,
+              budget = state.budgets[c];
+            const pct = Math.min(100, (spent / budget) * 100);
+            const color =
+              pct > 90
+                ? "var(--danger)"
+                : pct > 70
+                  ? "var(--warn)"
+                  : "var(--success)";
+            return `<div class="budget-item">
+      <div class="budget-header">
+        <div class="budget-name">${CAT_ICONS[c]} ${CAT_LABELS[c]}</div>
+        <div class="budget-amounts">${fmt(spent)} / ${fmt(budget)}</div>
+      </div>
+      <div class="budget-track"><div class="budget-fill" style="width:${pct}%;background:${color}"></div></div>
+    </div>`;
+          })
+          .join("");
+      }
+
+      function openBudgetModal() {
+        document.getElementById("budgetInputs").innerHTML = Object.keys(
+          CAT_LABELS,
+        )
+          .map(
+            (c) => `
+    <div class="form-group">
+      <label class="form-label">${CAT_ICONS[c]} ${CAT_LABELS[c]}</label>
+      <div class="amount-input-wrap">
+        <span class="amount-prefix">₹</span>
+        <input class="form-input" id="budget_${c}" type="number" placeholder="No limit" inputmode="decimal" value="${state.budgets[c] || ""}">
+      </div>
+    </div>`,
+          )
+          .join("");
+        openModal("budgetModal");
+      }
+
+      function saveBudgets() {
+        Object.keys(CAT_LABELS).forEach((c) => {
+          const v = parseFloat(document.getElementById("budget_" + c).value);
+          if (v > 0) state.budgets[c] = v;
+          else delete state.budgets[c];
+        });
+        localStorage.setItem("vault_budgets", JSON.stringify(state.budgets));
+        closeModal("budgetModal");
+        renderCharts();
+        showToast("✅ Budgets saved!");
+      }
+
+      // ══════════════════════════════════════════════
+      // STOCKS
+      // ══════════════════════════════════════════════
+      function selectStockStatus(val, el) {
+        currentStockStatus = val;
+        document
+          .querySelectorAll("#stockStatusGroup .radio-opt")
+          .forEach((o) => o.classList.remove("selected"));
+        el.classList.add("selected");
+        document
+          .getElementById("sellSection")
+          .classList.toggle("visible", val === "sold");
+      }
+
+      function selectProceeds(val, el) {
+        currentProceeds = val;
+        document
+          .querySelectorAll("#proceedsGroup .radio-opt")
+          .forEach((o) => o.classList.remove("selected"));
+        el.classList.add("selected");
+      }
+
+      function openStockModal() {
+        document.getElementById("editStockId").value = "";
+        document.getElementById("stockModalTitle").textContent =
+          "Add Stock Investment";
+        document.getElementById("stockName").value = "";
+        document.getElementById("stockBuyAmt").value = "";
+        document.getElementById("stockBuyPrice").value = "";
+        document.getElementById("stockQty").value = "";
+        document.getElementById("stockBuyDate").value = new Date()
+          .toISOString()
+          .split("T")[0];
+        document.getElementById("stockSellPrice").value = "";
+        document.getElementById("stockSellDate").value = "";
+        document.getElementById("stockNotes").value = "";
+        currentStockStatus = "holding";
+        currentProceeds = "withdrawn";
+        document
+          .querySelectorAll("#stockStatusGroup .radio-opt")
+          .forEach((o, i) => o.classList.toggle("selected", i === 0));
+        document
+          .querySelectorAll("#proceedsGroup .radio-opt")
+          .forEach((o, i) => o.classList.toggle("selected", i === 0));
+        document.getElementById("sellSection").classList.remove("visible");
+        openModal("stockModal");
+      }
+
+      function openEditStockModal(id) {
+        const s = state.stocks.find((x) => x.id === id);
+        if (!s) return;
+        document.getElementById("editStockId").value = id;
+        document.getElementById("stockModalTitle").textContent = "Edit Stock";
+        document.getElementById("stockName").value = s.name;
+        document.getElementById("stockBuyAmt").value = s.buyAmt;
+        document.getElementById("stockBuyPrice").value = s.buyPrice;
+        document.getElementById("stockQty").value = s.qty;
+        document.getElementById("stockBuyDate").value = s.buyDate;
+        document.getElementById("stockSellPrice").value = s.sellPrice || "";
+        document.getElementById("stockSellDate").value = s.sellDate || "";
+        document.getElementById("stockNotes").value = s.notes || "";
+        currentStockStatus = s.status;
+        currentProceeds = s.proceeds || "withdrawn";
+        document
+          .querySelectorAll("#stockStatusGroup .radio-opt")
+          .forEach((o) => {
+            o.classList.toggle(
+              "selected",
+              o.textContent.toLowerCase().includes(s.status),
+            );
+          });
+        document.querySelectorAll("#proceedsGroup .radio-opt").forEach((o) => {
+          o.classList.toggle(
+            "selected",
+            o.textContent.toLowerCase().includes(currentProceeds),
+          );
+        });
+        document
+          .getElementById("sellSection")
+          .classList.toggle("visible", s.status === "sold");
+        openModal("stockModal");
+      }
+
+      function submitStock() {
+        const name = document
+          .getElementById("stockName")
+          .value.trim()
+          .toUpperCase();
+        const buyAmt = parseFloat(document.getElementById("stockBuyAmt").value);
+        const buyPrice = parseFloat(
+          document.getElementById("stockBuyPrice").value,
+        );
+        const qty = parseFloat(document.getElementById("stockQty").value);
+        const buyDate = document.getElementById("stockBuyDate").value;
+        const sellPrice =
+          parseFloat(document.getElementById("stockSellPrice").value) || 0;
+        const sellDate = document.getElementById("stockSellDate").value;
+        const notes = document.getElementById("stockNotes").value.trim();
+        const editId = document.getElementById("editStockId").value;
+
+        if (!name) {
+          showToast("❌ Enter stock name");
+          return;
+        }
+        if (!buyAmt || buyAmt <= 0) {
+          showToast("❌ Enter invested amount");
+          return;
+        }
+        if (!buyPrice || buyPrice <= 0) {
+          showToast("❌ Enter buy price");
+          return;
+        }
+        if (!qty || qty <= 0) {
+          showToast("❌ Enter number of shares");
+          return;
+        }
+        if (!buyDate) {
+          showToast("❌ Enter buy date");
+          return;
+        }
+        if (currentStockStatus === "sold" && (!sellPrice || sellPrice <= 0)) {
+          showToast("❌ Enter sell price");
+          return;
+        }
+        if (currentStockStatus === "sold" && !sellDate) {
+          showToast("❌ Enter sell date");
+          return;
+        }
+
+        const stock = {
+          id: editId ? parseInt(editId) : Date.now(),
+          name,
+          buyAmt,
+          buyPrice,
+          qty,
+          buyDate,
+          status: currentStockStatus,
+          sellPrice: currentStockStatus === "sold" ? sellPrice : null,
+          sellDate: currentStockStatus === "sold" ? sellDate : null,
+          proceeds: currentStockStatus === "sold" ? currentProceeds : null,
+          notes,
+        };
+
+        if (editId) {
+          const idx = state.stocks.findIndex((x) => x.id === parseInt(editId));
+          if (idx !== -1) state.stocks[idx] = stock;
+          showToast("✏️ Stock updated!");
+        } else {
+          state.stocks.unshift(stock);
+          showToast("📈 Stock added!");
+        }
+
+        saveStocks();
+        closeModal("stockModal");
+        renderStocks();
+      }
+
+      function deleteStock(id) {
+        if (!confirm("Delete this stock entry?")) return;
+        state.stocks = state.stocks.filter((s) => s.id !== id);
+        saveStocks();
+        renderStocks();
+        showToast("🗑️ Stock deleted");
+      }
+
+      function renderStocks() {
+        // Summary stats
+        const totalInvested = state.stocks.reduce((s, x) => s + x.buyAmt, 0);
+        const openPos = state.stocks.filter(
+          (x) => x.status === "holding",
+        ).length;
+        let realizedPnL = 0;
+        let reinvestedTotal = 0;
+        state.stocks.forEach((x) => {
+          if (x.status === "sold") {
+            const proceeds = x.sellPrice * x.qty;
+            const cost = x.buyPrice * x.qty;
+            realizedPnL += proceeds - cost;
+            if (x.proceeds === "reinvested") reinvestedTotal += proceeds;
+          }
+        });
+
+        document.getElementById("totalInvested").textContent =
+          fmt(totalInvested);
+        document.getElementById("openPositions").textContent = openPos;
+        document.getElementById("totalRealized").textContent =
+          (realizedPnL >= 0 ? "+" : "") + fmt(Math.abs(realizedPnL));
+        document.getElementById("totalRealized").style.color =
+          realizedPnL >= 0 ? "var(--success)" : "var(--danger)";
+        document.getElementById("reinvestedAmt").textContent =
+          fmt(reinvestedTotal);
+
+        const list = document.getElementById("stockList");
+        if (!state.stocks.length) {
+          list.innerHTML = `<div class="empty-state"><div class="empty-icon">📈</div><div class="empty-text">No investments tracked yet.<br>Tap + Add Stock to get started.</div></div>`;
+          return;
+        }
+
+        list.innerHTML = state.stocks
+          .map((s) => {
+            let pnlVal = 0,
+              pnlClass = "holding",
+              pnlText = "",
+              badgeClass = "open",
+              badgeText = "Holding";
+            if (s.status === "sold") {
+              pnlVal = (s.sellPrice - s.buyPrice) * s.qty;
+              pnlClass = pnlVal >= 0 ? "profit" : "loss";
+              pnlText =
+                (pnlVal >= 0 ? "▲ +" : "▼ ") +
+                fmt(Math.abs(pnlVal)) +
+                (pnlVal >= 0 ? " Profit" : " Loss");
+              badgeClass = pnlVal >= 0 ? "profit" : "loss";
+              badgeText = pnlVal >= 0 ? "✅ Profit" : "❌ Loss";
+            } else {
+              pnlText = "📊 Holding — " + s.qty + " shares";
+              badgeText = "📊 Open";
+            }
+            const costBasis = s.buyPrice * s.qty;
+            const proceedsBadge =
+              s.status === "sold" && s.proceeds === "reinvested"
+                ? `<span class="stock-badge reinvested" style="margin-left:6px">🔄 Reinvested</span>`
+                : "";
+
+            return `<div class="stock-item ${s.status === "holding" ? "open-position" : pnlVal >= 0 ? "closed-profit" : "closed-loss"}">
+      <div class="stock-row1">
+        <div class="stock-name">${escHtml(s.name)}</div>
+        <div style="display:flex;align-items:center;gap:4px">
+          <span class="stock-badge ${badgeClass}">${badgeText}</span>${proceedsBadge}
+        </div>
+      </div>
+      <div class="stock-row2">
+        <div class="stock-detail">Invested <span>${fmt(s.buyAmt)}</span></div>
+        <div class="stock-detail">Buy <span>₹${s.buyPrice}/sh</span></div>
+        <div class="stock-detail">Qty <span>${s.qty}</span></div>
+        <div class="stock-detail">Date <span>${formatDate(s.buyDate)}</span></div>
+        ${s.status === "sold" ? `<div class="stock-detail">Sold <span>₹${s.sellPrice}/sh</span></div><div class="stock-detail">Sell date <span>${formatDate(s.sellDate)}</span></div>` : ""}
+      </div>
+      ${s.notes ? `<div style="font-size:11px;color:var(--muted);margin-top:8px;font-family:var(--font-mono)">📝 ${escHtml(s.notes)}</div>` : ""}
+      <div class="stock-pnl ${pnlClass}">${pnlText}</div>
+      <div class="stock-actions">
+        <div class="stock-btn edit-s" onclick="openEditStockModal(${s.id})">✏️ Edit</div>
+        <div class="stock-btn del-s"  onclick="deleteStock(${s.id})">🗑️ Delete</div>
+      </div>
+    </div>`;
+          })
+          .join("");
+      }
+
+      // ══════════════════════════════════════════════
+      // UTILS
+      // ══════════════════════════════════════════════
+      function formatDate(dateStr) {
+        if (!dateStr) return "—";
+        const d = new Date(dateStr + "T00:00:00");
+        return d.toLocaleDateString("en-IN", {
+          day: "numeric",
+          month: "short",
+          year: "2-digit",
+        });
+      }
+      function escHtml(s) {
+        return String(s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+      function openModal(id) {
+        document.getElementById(id).classList.add("open");
+      }
+      function closeModal(id) {
+        document.getElementById(id).classList.remove("open");
+      }
+      function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        setTimeout(() => t.classList.remove("show"), 2500);
+      }
+      function exportData() {
+        const data = JSON.stringify(
+          {
+            salary: state.salary,
+            transactions: state.transactions,
+            stocks: state.stocks,
+          },
+          null,
+          2,
+        );
+        const blob = new Blob([data], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "vault-export.json";
+        a.click();
+        showToast("📤 Exported!");
+      }
+      function clearData() {
+        if (!confirm("Delete ALL data? This cannot be undone.")) return;
+        state.transactions = [];
+        state.stocks = [];
+        saveTransactions();
+        saveStocks();
+        renderAll();
+        renderStocks();
+        showToast("🗑️ All data cleared");
+      }
+
+      // Close modals on backdrop click
+      document.querySelectorAll(".modal-overlay").forEach((o) => {
+        o.addEventListener("click", (e) => {
+          if (e.target === o) o.classList.remove("open");
+        });
+      });
+
+      // ══════════════════════════════════════════════
+      // INIT
+      // ══════════════════════════════════════════════
+      document.getElementById("bottomNav").style.display = "none";
+      if (!localStorage.getItem("vault_pin")) {
+        document.getElementById("pinHint").textContent = "Default PIN: 1234";
+      }
+    </script>
+  </body>
+</html>
