@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta charset="UTF-8" />
     <meta
       name="viewport"
@@ -3050,6 +3053,11 @@
       document.getElementById("bottomNav").style.display = "none";
       if (!localStorage.getItem("vault_pin")) {
         document.getElementById("pinHint").textContent = "Default PIN: 1234";
+      }
+    </script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/service-worker.js");
       }
     </script>
   </body>
